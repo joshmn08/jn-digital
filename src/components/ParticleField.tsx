@@ -1,93 +1,140 @@
 'use client';
 
-import { useRef, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Points, PointMaterial } from '@react-three/drei';
+import { useRef, useMemo, useEffect } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
-function Particles({ count = 80 }) {
-  const ref = useRef<THREE.Points>(null);
+// Interactive geometric box that disperses on mouse hover
+function GeometricBox() {
+  const pointsRef = useRef<THREE.Points>(null);
+  const geometryRef = useRef<THREE.BufferGeometry>(null);
+  const { pointer } = useThree();
 
-  // Generate random particle positions
-  const positions = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 15;      // x
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 15;  // y
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 8;   // z
-    }
-    return pos;
-  }, [count]);
+  // Store original and velocity data
+  const data = useMemo(() => {
+    // Create a box wireframe made of points
+    const size = 1.8;
+    const segments = 12;
+    const points: number[] = [];
 
-  useFrame((state) => {
-    if (!ref.current) return;
-    const time = state.clock.getElapsedTime();
+    const addEdge = (start: THREE.Vector3, end: THREE.Vector3) => {
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        points.push(
+          start.x + (end.x - start.x) * t,
+          start.y + (end.y - start.y) * t,
+          start.z + (end.z - start.z) * t
+        );
+      }
+    };
 
-    // Gentle rotation
-    ref.current.rotation.y = time * 0.015;
-    ref.current.rotation.x = Math.sin(time * 0.01) * 0.05;
+    const h = size / 2;
+    const vertices = [
+      new THREE.Vector3(-h, -h, -h),
+      new THREE.Vector3(h, -h, -h),
+      new THREE.Vector3(h, h, -h),
+      new THREE.Vector3(-h, h, -h),
+      new THREE.Vector3(-h, -h, h),
+      new THREE.Vector3(h, -h, h),
+      new THREE.Vector3(h, h, h),
+      new THREE.Vector3(-h, h, h),
+    ];
 
-    // Float up and down
-    ref.current.position.y = Math.sin(time * 0.08) * 0.2;
-  });
+    const edges = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
 
-  return (
-    <Points ref={ref} positions={positions} stride={3} frustumCulled={false}>
-      <PointMaterial
-        transparent
-        color="#ffffff"
-        size={0.015}
-        sizeAttenuation
-        depthWrite={false}
-        opacity={0.3}
-        blending={THREE.AdditiveBlending}
-      />
-    </Points>
-  );
-}
+    edges.forEach(([a, b]) => addEdge(vertices[a], vertices[b]));
 
-function FloatingOrbs() {
-  const group = useRef<THREE.Group>(null);
-
-  const orbs = useMemo(() => {
-    return Array.from({ length: 4 }, (_, i) => ({
-      position: [
-        (Math.random() - 0.5) * 6,
-        (Math.random() - 0.5) * 4,
-        (Math.random() - 0.5) * 3 - 2,
-      ] as [number, number, number],
-      scale: Math.random() * 0.4 + 0.3,
-      speed: Math.random() * 0.3 + 0.2,
-      offset: Math.random() * Math.PI * 2,
-    }));
+    return {
+      original: new Float32Array(points),
+      velocities: new Float32Array(points.length),
+      count: points.length / 3,
+    };
   }, []);
 
-  useFrame((state) => {
-    if (!group.current) return;
-    const time = state.clock.getElapsedTime();
+  // Initialize geometry
+  useEffect(() => {
+    if (geometryRef.current) {
+      const positions = new Float32Array(data.original);
+      geometryRef.current.setAttribute(
+        'position',
+        new THREE.BufferAttribute(positions, 3)
+      );
+    }
+  }, [data]);
 
-    group.current.children.forEach((child, i) => {
-      const orb = orbs[i];
-      if (orb) {
-        child.position.y = orb.position[1] + Math.sin(time * orb.speed + orb.offset) * 0.4;
-        child.position.x = orb.position[0] + Math.cos(time * orb.speed * 0.5 + orb.offset) * 0.2;
+  useFrame((state) => {
+    if (!pointsRef.current || !geometryRef.current) return;
+
+    const time = state.clock.getElapsedTime();
+    const posAttr = geometryRef.current.attributes.position;
+    if (!posAttr) return;
+
+    const positions = posAttr.array as Float32Array;
+    const { original, velocities } = data;
+
+    const mouseX = pointer.x * 3;
+    const mouseY = pointer.y * 2;
+    const mouseDist = Math.sqrt(mouseX * mouseX + mouseY * mouseY);
+    const isNearCenter = mouseDist < 2.5;
+
+    for (let i = 0; i < positions.length; i += 3) {
+      const ox = original[i];
+      const oy = original[i + 1];
+      const oz = original[i + 2];
+
+      const dx = positions[i] - mouseX;
+      const dy = positions[i + 1] - mouseY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (isNearCenter && dist < 1.8) {
+        const force = (1.8 - dist) * 0.12;
+        const angle = Math.atan2(dy, dx);
+        velocities[i] += Math.cos(angle) * force;
+        velocities[i + 1] += Math.sin(angle) * force;
+        velocities[i + 2] += (Math.random() - 0.5) * force * 0.3;
       }
-    });
+
+      // Spring back
+      velocities[i] += (ox - positions[i]) * 0.025;
+      velocities[i + 1] += (oy - positions[i + 1]) * 0.025;
+      velocities[i + 2] += (oz - positions[i + 2]) * 0.025;
+
+      // Damping
+      velocities[i] *= 0.94;
+      velocities[i + 1] *= 0.94;
+      velocities[i + 2] *= 0.94;
+
+      // Update
+      positions[i] += velocities[i];
+      positions[i + 1] += velocities[i + 1];
+      positions[i + 2] += velocities[i + 2];
+    }
+
+    posAttr.needsUpdate = true;
+
+    // Flow state rotation
+    pointsRef.current.rotation.y = time * 0.12;
+    pointsRef.current.rotation.x = Math.sin(time * 0.08) * 0.15;
+    pointsRef.current.rotation.z = Math.cos(time * 0.06) * 0.08;
   });
 
   return (
-    <group ref={group}>
-      {orbs.map((orb, i) => (
-        <mesh key={i} position={orb.position} scale={orb.scale}>
-          <sphereGeometry args={[1, 16, 16]} />
-          <meshBasicMaterial
-            color={i % 2 === 0 ? '#ffaaaa' : '#aaaaff'}
-            transparent
-            opacity={0.008}
-          />
-        </mesh>
-      ))}
-    </group>
+    <points ref={pointsRef}>
+      <bufferGeometry ref={geometryRef} />
+      <pointsMaterial
+        color="#ffffff"
+        size={0.03}
+        transparent
+        opacity={0.6}
+        sizeAttenuation
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+      />
+    </points>
   );
 }
 
@@ -101,16 +148,15 @@ export default function ParticleField() {
         width: '100%',
         height: '100%',
         zIndex: 1,
-        pointerEvents: 'none',
+        pointerEvents: 'auto',
       }}
     >
       <Canvas
-        camera={{ position: [0, 0, 5], fov: 60 }}
+        camera={{ position: [0, 0, 4], fov: 50 }}
         style={{ background: 'transparent' }}
         gl={{ alpha: true, antialias: true }}
       >
-        <Particles count={60} />
-        <FloatingOrbs />
+        <GeometricBox />
       </Canvas>
     </div>
   );
