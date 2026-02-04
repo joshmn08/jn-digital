@@ -235,51 +235,6 @@ a {
     opacity: 1;
 }
 
-.dither-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    opacity: 0.6;
-    mix-blend-mode: overlay;
-    background-image: radial-gradient(circle at center, rgba(255,255,255,0.15) 1px, transparent 1px);
-    background-size: 6px 6px;
-    transition: transform 0.15s ease-out;
-}
-
-.dither-overlay-lg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    opacity: 0.4;
-    mix-blend-mode: soft-light;
-    background-image: radial-gradient(circle at center, rgba(255,255,255,0.12) 1.5px, transparent 1.5px);
-    background-size: 12px 12px;
-    background-position: 6px 6px;
-    transition: transform 0.2s ease-out;
-}
-
-.scanlines {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    opacity: 0.04;
-    background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(255,255,255,0.1) 2px,
-        rgba(255,255,255,0.1) 4px
-    );
-}
 
 /* =====================================================
    TYPOGRAPHY

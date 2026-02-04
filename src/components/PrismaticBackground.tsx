@@ -21,9 +21,7 @@ export default function PrismaticBackground() {
     container.appendChild(prismMouse);
     prismMouseRef.current = prismMouse;
 
-    // Get dither overlays
-    const ditherSm = document.getElementById('dither-sm');
-    const ditherLg = document.getElementById('dither-lg');
+    // Get rainbow streaks
     const rainbowStreaks = document.querySelectorAll('.rainbow-streak');
 
     // Mouse tracking variables
@@ -31,8 +29,6 @@ export default function PrismaticBackground() {
     let mouseY = typeof window !== 'undefined' ? window.innerHeight / 2 : 0;
     let currentX = mouseX;
     let currentY = mouseY;
-    let ditherX = 0;
-    let ditherY = 0;
 
     // Pulse variables
     let pulseTime = 0;
@@ -57,19 +53,6 @@ export default function PrismaticBackground() {
       if (prismMouseRef.current) {
         prismMouseRef.current.style.left = currentX + 'px';
         prismMouseRef.current.style.top = currentY + 'px';
-      }
-
-      // Dither mouse interaction
-      const targetDitherX = (mouseX - window.innerWidth / 2) * 0.03;
-      const targetDitherY = (mouseY - window.innerHeight / 2) * 0.03;
-      ditherX += (targetDitherX - ditherX) * 0.06;
-      ditherY += (targetDitherY - ditherY) * 0.06;
-
-      if (ditherSm) {
-        ditherSm.style.transform = `translate(${ditherX * 1.5}px, ${ditherY * 1.5}px)`;
-      }
-      if (ditherLg) {
-        ditherLg.style.transform = `translate(${-ditherX * 2}px, ${-ditherY * 2}px)`;
       }
 
       // Rainbow brightness pulse
@@ -163,9 +146,6 @@ export default function PrismaticBackground() {
       <div className="rainbow-streak" style={{ top: '0%', left: '50%' }}></div>
       <div className="rainbow-streak" style={{ top: '30%', left: '10%', transform: 'rotate(55deg)' }}></div>
       <div className="rainbow-streak" style={{ top: '50%', left: '75%', transform: 'rotate(-50deg)' }}></div>
-      <div className="dither-overlay" id="dither-sm"></div>
-      <div className="dither-overlay-lg" id="dither-lg"></div>
-      <div className="scanlines"></div>
       <div className="grain-overlay"></div>
     </div>
   );
