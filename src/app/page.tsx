@@ -10,11 +10,15 @@ import AboutSection from '@/components/AboutSection';
 import TestimonialSection from '@/components/TestimonialSection';
 import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
+import ScrollAnimations from '@/components/ScrollAnimations';
+import SmoothCursor from '@/components/SmoothCursor';
 
 export default function Home() {
   return (
     <>
       <PrismaticBackground />
+      <SmoothCursor />
+      <ScrollAnimations />
       <Navigation />
       <HeroSection />
       <StatementSection />
